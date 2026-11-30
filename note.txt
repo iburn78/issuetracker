@@ -1,3 +1,8 @@
+-----------------------------------------------
+THIS IS THE LAST WORKING VERSION IN LINUX
+- don't pull or push anymore in linux
+-----------------------------------------------
+
 > modify hostname -I in 
 1) sudo vim /etc/apache2/sites-available/issuetracker.conf
    > sudo systemctl restart apache2
