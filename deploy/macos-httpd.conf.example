@@ -1,0 +1,27 @@
+# Copy to /etc/apache2/extra/issuetracker.conf, then add an Include for it in
+# /etc/apache2/httpd.conf. Apache already listens on port 80 on this Mac.
+
+LoadModule proxy_module libexec/apache2/mod_proxy.so
+LoadModule proxy_http_module libexec/apache2/mod_proxy_http.so
+
+Alias /static/ "/Users/andy/projects/issuetracker/static_collected/"
+Alias /media/ "/Users/andy/projects/issuetracker/media/"
+
+<Directory "/Users/andy/projects/issuetracker/static_collected">
+    Require local
+    Options -Indexes
+</Directory>
+<Directory "/Users/andy/projects/issuetracker/media">
+    Require local
+    Options -Indexes
+</Directory>
+
+ProxyPreserveHost On
+ProxyPass /static/ !
+ProxyPass /media/ !
+ProxyPass / http://127.0.0.1:8001/ retry=0
+ProxyPassReverse / http://127.0.0.1:8001/
+
+<Location />
+    Require local
+</Location>

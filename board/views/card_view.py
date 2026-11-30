@@ -14,6 +14,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 # use info, success, warning to make it consistent with bootstrap5
 from django.contrib import messages
 from django.http import Http404
+from django.core.exceptions import PermissionDenied
 from django.views.static import serve
 from ..tools import *
 import os
@@ -32,9 +33,15 @@ class CardListView(ListView):
             card_id = request.POST.get('card_id')
             up_down = request.POST.get('up_down')
             card_to_move = get_object_or_404(Card, id=card_id)
+            if not request.user.is_authenticated:
+                raise PermissionDenied
             if card_to_move.is_public:
+                if not request.user.is_public_card_manager:
+                    raise PermissionDenied
                 card_set = Card.objects.filter(is_public=True).order_by('-card_order')
             else:
+                if card_to_move.owner_id != request.user.id:
+                    raise PermissionDenied
                 card_set = self.get_queryset()
             card_location = 0 
             for card in card_set: 
@@ -87,6 +94,8 @@ class CardSelectView(LoginRequiredMixin, CardListView):  # a view for creating a
             if request_type == 'publish':
                 post = get_object_or_404(Post, id=pid)
                 card = get_object_or_404(Card, id=card_id)
+                if post.card.owner_id != request.user.id:
+                    raise PermissionDenied
                 if post.title != '':
                     pc = 'Post <b class="text-dark">'+ ' '.join(post.title.strip().split()[:3]) + '...</b>'
                 elif post.content !='' and not post.is_html:
@@ -109,6 +118,8 @@ class CardSelectView(LoginRequiredMixin, CardListView):  # a view for creating a
             elif request_type == 'move':
                 post = get_object_or_404(Post, id=pid)
                 card = get_object_or_404(Card, id=card_id)
+                if post.card.owner_id != request.user.id:
+                    raise PermissionDenied
                 if post.title != '':
                     pc = 'Post <b class="text-dark">'+ ' '.join(post.title.strip().split()[:3]) + '...</b>'
                 elif post.content !='' and not post.is_html:
@@ -164,6 +175,8 @@ class CardCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.owner = self.request.user
+        if not self.request.user.is_public_card_manager:
+            form.instance.is_official = False
         card_image_resize(form)
 
         with transaction.atomic():
@@ -270,9 +283,11 @@ class CardContentListView(ListView):
         else: 
             context['geo_option'] = ''
         
-        post_to_open = self.request.GET.get('post_id') 
-        if post_to_open != None:
-            context['postmodal_open'] = 'postmodal_open('+str(post_to_open)+'); window.history.replaceState(null, null, window.location.pathname);'
+        post_to_open = self.request.GET.get('post_id')
+        try:
+            context['postmodal_open_id'] = int(post_to_open)
+        except (TypeError, ValueError):
+            context['postmodal_open_id'] = None
 
         context['mode'] = self.request.GET.get('mode') 
 
@@ -290,8 +305,10 @@ class CardUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
         with transaction.atomic():
             newcard = form.save(commit=False)
-            if form.cleaned_data['toggle_official']:
+            if form.cleaned_data['toggle_official'] and self.request.user.is_public_card_manager:
                 newcard.is_official = not newcard.is_official
+            elif not self.request.user.is_public_card_manager:
+                newcard.is_official = self.get_object().is_official
             newcard.save()
             form.save_m2m()
         return super().form_valid(form)

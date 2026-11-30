@@ -32,11 +32,10 @@ class ReportView(LoginRequiredMixin, ListView):
                 return JsonResponse({}, status=400)
 
             request_type = request.POST.get('request_type')
-            user_id = request.POST.get('user_id')
             target_id = request.POST.get('target_id')
             content = request.POST.get('report_content')
             report = Report()
-            report.reporter_id = user_id
+            report.reporter = request.user
             report.content = content
             report.request_type = request_type
 
@@ -69,12 +68,13 @@ def exception_view(request):
     exp_file = os.path.join(settings.BASE_DIR, 'etc', 'exception_log.txt')
     if request.user.is_authenticated and request.user.is_public_card_manager:
         if request.method == "GET":
-            with open(exp_file, 'r', encoding='utf-8') as exp_log:
+            try:
+                with open(exp_file, 'r', encoding='utf-8') as exp_log:
+                    lines = exp_log.readlines()
+            except FileNotFoundError:
                 lines = []
-                for line in exp_log:
-                    lines.append(line)
-                context = {'exceptions': lines, }
-                return render(request, 'board/exceptions.html', context)
+            context = {'exceptions': lines, }
+            return render(request, 'board/exceptions.html', context)
         elif request.method == "POST":
             if request.POST.get('request_type') == "clear": 
                 open(exp_file, 'w').close()
@@ -88,5 +88,9 @@ def exception_counter(request):
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         if request.GET.get('request_type') == 'count':
             exp_file = os.path.join(settings.BASE_DIR, 'etc', 'exception_log.txt')
-            with open(exp_file, 'r', encoding='utf-8') as exp_log:
-                return JsonResponse({'exception_count': len(exp_log.readlines())}, status=200)
+            try:
+                with open(exp_file, 'r', encoding='utf-8') as exp_log:
+                    count = sum(1 for _ in exp_log)
+            except FileNotFoundError:
+                count = 0
+            return JsonResponse({'exception_count': count}, status=200)

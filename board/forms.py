@@ -8,6 +8,17 @@ COMMENT_MAX_LENGTH = '1000'
 class Customclearable(forms.ClearableFileInput):
     template_name='board/custom_clearable_file.html'
 
+class MultipleCustomclearable(Customclearable):
+    allow_multiple_selected = True
+
+class MultipleImageField(forms.ImageField):
+    def clean(self, data, initial=None):
+        if not data:
+            return []
+        if not isinstance(data, (list, tuple)):
+            data = [data]
+        return [forms.ImageField.clean(self, item, initial) for item in data]
+
 class Cardclearable(forms.ClearableFileInput):
     template_name='board/card_clearable_file.html'
 
@@ -44,7 +55,10 @@ class PostForm(forms.ModelForm):
     image8_input = forms.ImageField(required=False, widget=Customclearable)
     image9_input = forms.ImageField(required=False, widget=Customclearable)
     image10_input = forms.ImageField(required=False, widget=Customclearable)
-    mimages = forms.ImageField(required=False, widget=Customclearable(attrs={'multiple': True}))
+    mimages = MultipleImageField(
+        required=False,
+        widget=MultipleCustomclearable(attrs={'multiple': True}),
+    )
     mimage_keys = forms.CharField(required=False)
     xlongitude = forms.FloatField(required=False)
     ylatitude = forms.FloatField(required=False)

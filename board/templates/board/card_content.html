@@ -332,7 +332,9 @@
   function postmodal_open(id) {
     document.getElementById('post_modal'+id).click();
   };
-  {{ postmodal_open }}
+  {% if postmodal_open_id %}
+  postmodal_open({{ postmodal_open_id }}); window.history.replaceState(null, null, window.location.pathname);
+  {% endif %}
   
   
   {% if card.is_geocard %}

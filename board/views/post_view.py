@@ -54,29 +54,23 @@ def postimageview(request, *args, **kwargs):
         raise PermissionDenied
 
 
-class PostCreateView(CreateView):
+class PostCreateView(LoginRequiredMixin, CreateView):
     model = Post
     form_class = PostForm
     template_name = 'board/post_create.html'
 
-    def get(self, request, *args, **kwargs):
+    def dispatch(self, request, *args, **kwargs):
         selected_card = get_object_or_404(Card, id=kwargs.get('card_id'))
-        if not self.request.user.is_authenticated:
-            return redirect('login')
-
         if selected_card.is_official:
-            if self.request.user.is_public_card_manager:
-                return super().get(request, *args, **kwargs)
-            else:
-                raise PermissionDenied
+            allowed = request.user.is_public_card_manager
         elif selected_card.is_public:
-            # anybody can write in public cards
-            return super().get(request, *args, **kwargs)
+            # Public cards accept posts from signed-in users.
+            allowed = True
         else:
-            if self.request.user == selected_card.owner:
-                return super().get(request, *args, **kwargs)
-            else:
-                raise PermissionDenied
+            allowed = request.user == selected_card.owner
+        if not allowed:
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         images = []
@@ -85,7 +79,7 @@ class PostCreateView(CreateView):
                            form.cleaned_data['image7_input'], form.cleaned_data['image8_input'], form.cleaned_data['image9_input'], form.cleaned_data['image10_input']]
         
         mkeys = list(form.cleaned_data['mimage_keys'])
-        mimages_input = self.request.FILES.getlist('mimages')[:10] # multiple file selection does not perform image validation
+        mimages_input = self.request.FILES.getlist('mimages')[:10]
 
         AN = {'A': 1, 'B': 2, 'C':3, 'D':4, 'E':5, 'F':6, 'G':7, 'H':8, 'I':9, 'J':10}
         for i in range(0, len(mkeys)): 
@@ -116,11 +110,14 @@ class PostCreateView(CreateView):
             form.instance.image5, form.instance.image6, form.instance.image7, form.instance.image8, form.instance.image9, form.instance.image10] = images
 
         form.instance.author = self.request.user
-        if self.request.POST.get('html_or_text')=='html':
+        card = get_object_or_404(Card, id=self.kwargs.get('card_id'))
+        if self.request.POST.get('html_or_text') == 'html' and (
+            not card.is_public or self.request.user.is_public_card_manager
+        ):
             form.instance.is_html = True;
         else:
             form.instance.is_html = False;
-        form.instance.card = get_object_or_404(Card, id=self.kwargs.get('card_id'))
+        form.instance.card = card
 
         # Start atomic transaction
         with transaction.atomic():  
@@ -206,7 +203,9 @@ class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
             form.instance.image5, form.instance.image6, form.instance.image7, form.instance.image8, form.instance.image9, form.instance.image10] = images
 
         form.instance.author = self.get_object().author
-        if self.request.POST.get('html_or_text')=='html':
+        if self.request.POST.get('html_or_text') == 'html' and (
+            not form.instance.card.is_public or self.request.user.is_public_card_manager
+        ):
             form.instance.is_html = True;
         else:
             form.instance.is_html = False;

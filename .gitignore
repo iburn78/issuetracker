@@ -137,3 +137,11 @@ temp/
 exception_log.txt
 # settings.py
 # static/
+
+# Keep the project's migration history under version control.
+!board/migrations/
+!board/migrations/**
+!users/migrations/
+!users/migrations/**
+board/migrations/__pycache__/
+users/migrations/__pycache__/

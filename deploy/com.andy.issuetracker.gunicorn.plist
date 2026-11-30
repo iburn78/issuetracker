@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.andy.issuetracker.gunicorn</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/andy/projects/issuetracker/venv/bin/gunicorn</string>
+    <string>--bind</string>
+    <string>127.0.0.1:8001</string>
+    <string>--workers</string>
+    <string>2</string>
+    <string>issuetracker.wsgi:application</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/andy/projects/issuetracker</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/andy/Library/Logs/issuetracker-gunicorn.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/andy/Library/Logs/issuetracker-gunicorn-error.log</string>
+</dict>
+</plist>
