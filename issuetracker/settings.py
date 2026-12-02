@@ -42,7 +42,11 @@ DEBUG = os.environ.get('DJANGO_DEBUG', 'false').lower() == 'true'
 
 ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1]'
-).split(',')
+).split(',') + [
+    'issuetracker.info',
+    'www.issuetracker.info',
+]
+
 # Application definition
 
 INSTALLED_APPS = [
